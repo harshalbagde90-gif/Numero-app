@@ -7,7 +7,7 @@ const { root, readPosts } = require('./blog-data.cjs');
 async function prepare() {
   const posts = readPosts();
   const sources = new Set(posts.map(post => post.image));
-  ['/og-image.png', '/color_alchemy_side.jpg', '/cosmic_number_side.jpg', '/sacred_remedies_side.jpg'].forEach(src => sources.add(src));
+  ['/og-image.png', '/color_alchemy_side.jpg', '/cosmic_number_side.jpg', '/sacred_remedies_side.jpg', '/images/what is num.jpg'].forEach(src => sources.add(src));
   const manifest = {};
   let originalBytes = 0;
   let optimizedBytes = 0;

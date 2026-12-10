@@ -68,8 +68,6 @@ import {
   Crown
 } from "lucide-react";
 import { toast } from "sonner";
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { Footer } from "./Footer";
 import { useToast } from "@/hooks/use-toast";
 import LanguageTranslator from "./LanguageTranslator";
@@ -129,10 +127,11 @@ export function ResultPreview({
   const location = useLocation();
   const { toast: showToast } = useToast();
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     try {
       if (!reading) return;
       toast("Generating PDF", { description: "Preparing your premium report..." });
+      const { default: jsPDF } = await import('jspdf');
       
       const pdf = new jsPDF({
         orientation: 'portrait',

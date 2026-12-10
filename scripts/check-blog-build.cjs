@@ -32,9 +32,17 @@ async function check() {
     assert.equal(initial.content, post.content);
     assert.ok(html.includes('property="og:type" content="article"'));
   }
-  const listing = fs.readFileSync(path.join(root, 'dist/blog/index.html'), 'utf8');
-  assert.ok(listing.includes('href="' + siteUrl + '/blog"'));
-  for (const post of posts) assert.ok(listing.includes('href="/blog/' + post.slug + '"'));
+  const { blogPageCount, blogPageItems, blogPagePath } = await import('../src/lib/blog-pagination.js');
+  for (let page = 1; page <= blogPageCount(posts.length); page++) {
+    const route = blogPagePath(page);
+    const listing = fs.readFileSync(path.join(root, 'dist', route.slice(1), 'index.html'), 'utf8');
+    assert.ok(listing.includes('href="' + siteUrl + route + '"'));
+    assert.deepEqual(
+      Array.from(listing.matchAll(/<article[^>]*><a href="\/blog\/([a-z0-9-]+)"/g), match => match[1]),
+      blogPageItems(posts, page).map(post => post.slug),
+    );
+    if (page < blogPageCount(posts.length)) assert.ok(listing.includes(`href="${blogPagePath(page + 1)}"`));
+  }
 
   const images = JSON.parse(fs.readFileSync(path.join(root, 'src/content/blog-images.json'), 'utf8'));
   for (const image of Object.values(images)) {
@@ -52,6 +60,7 @@ async function check() {
   }
   const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assert.ok(config.rewrites.some(route => route.source === '/blog/:slug' && route.destination === '/blog/:slug/index.html'));
+  assert.ok(config.rewrites.some(route => route.source === '/blog/page/:page' && route.destination === '/blog/page/:page/index.html'));
   console.log('PASS: ' + posts.length + ' article HTML pages, sitemap URLs, schemas, initial article data, listing links and ' + Object.keys(images).length + ' responsive image sets.');
 }
 check().catch(error => { console.error(error); process.exitCode = 1; });

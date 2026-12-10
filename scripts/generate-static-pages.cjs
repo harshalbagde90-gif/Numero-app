@@ -7,6 +7,7 @@ const escapeHtml = value => String(value || '').replace(/[&<>"']/g, char => ({ '
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
 async function generate() {
   const { pageSeo } = await import(pathToFileURL(path.join(root, 'src/lib/seo.js')).href);
+  const { blogPageCount, blogPageItems, blogPagePath } = await import(pathToFileURL(path.join(root, 'src/lib/blog-pagination.js')).href);
   const posts = readPosts();
   const summaries = JSON.parse(fs.readFileSync(path.join(root, 'src/content/blog-index.json'), 'utf8'));
   const images = JSON.parse(fs.readFileSync(path.join(root, 'src/content/blog-images.json'), 'utf8'));
@@ -38,7 +39,15 @@ async function generate() {
     fs.writeFileSync(path.join(directory, 'index.html'), html);
   }
   const frame = content => '<div class="dark bg-background text-foreground min-h-screen"><main class="max-w-4xl mx-auto px-6 py-12"><nav class="mb-8"><a href="/">NumGuru</a> / <a href="/blog">Blog</a></nav>' + content + '</main></div>';
-  writePage('/blog', frame('<h1 class="text-4xl font-bold mb-8">Numerology Insights &amp; Articles</h1>' + posts.map((post, index) => '<article class="mb-12"><a href="/blog/' + post.slug + '">' + imageTag(post, index === 0) + '<h2 class="text-2xl font-bold my-4">' + escapeHtml(post.title) + '</h2></a><p>' + escapeHtml(post.excerpt) + '</p></article>').join('')));
+  const pageCount = blogPageCount(posts.length);
+  for (let page = 1; page <= pageCount; page++) {
+    const entries = blogPageItems(posts, page).map((post, index) => '<article class="mb-12"><a href="/blog/' + post.slug + '">' + imageTag(post, index === 0) + '<h2 class="text-2xl font-bold my-4">' + escapeHtml(post.title) + '</h2></a><p>' + escapeHtml(post.excerpt) + '</p></article>').join('');
+    const links = Array.from({ length: pageCount }, (_, index) => {
+      const number = index + 1;
+      return `<a class="p-3" href="${blogPagePath(number)}"${number === page ? ' aria-current="page"' : ''}>${number}</a>`;
+    }).join('');
+    writePage(blogPagePath(page), frame('<h1 class="text-4xl font-bold mb-8">Numerology Insights &amp; Articles' + (page > 1 ? ` · Page ${page}` : '') + '</h1>' + entries + (pageCount > 1 ? `<nav aria-label="Blog pages">${links}</nav>` : '')));
+  }
   for (const post of posts) {
     writePage('/blog/' + post.slug, frame('<article><h1 class="text-4xl font-bold mb-6">' + escapeHtml(post.title) + '</h1><p class="mb-6">' + escapeHtml(post.date) + ' · ' + escapeHtml(post.readTime) + '</p>' + imageTag(post, true) + '<div class="blog-content prose prose-invert max-w-none mt-8">' + post.content + '</div></article>'), post);
   }

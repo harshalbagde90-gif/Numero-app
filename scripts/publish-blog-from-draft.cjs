@@ -22,7 +22,7 @@ async function main() {
   if (/<a\b[^>]*href\s*=\s*["'](?!\/|https:\/\/)/i.test(draft.content)) fail('Article links must be relative or HTTPS');
   const plainText = draft.content.replace(/<[^>]+>/g, ' ').replace(/&[^;]+;/g, ' ');
   const words = plainText.split(/\s+/).filter(Boolean).length;
-  if (words < 700 || words > 2200) fail(`Article must have 700–2200 words; got ${words}`);
+  if (words < 2000 || words > 2500) fail(`Article must have 2000–2500 words; got ${words}`);
   if (!draft.content.includes('href="/')) fail('Article needs at least one internal link');
   let image;
   let metadata;

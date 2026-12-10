@@ -1,8 +1,9 @@
 import { BlogImage } from "@/components/BlogImage";
 import { blogPosts as blogCatalog } from "@/lib/blog";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ResultPreview } from "@/components/ResultPreview";
+import { DecorativeVideo } from "@/components/DecorativeVideo";
+import "@/mobile-performance.css";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { generateReading, NumerologyReading } from "@/lib/numerology";
 import { useToast } from "@/hooks/use-toast";
@@ -67,6 +68,8 @@ import { Footer } from "@/components/Footer";
 import { FAQ } from "@/components/FAQ";
 import { postNumGuru } from "@/lib/numguruApi";
 
+const ResultPreview = lazy(() => import("@/components/ResultPreview"));
+
 type AppState = "landing" | "preview";
 
 const Index = () => {
@@ -75,7 +78,7 @@ const Index = () => {
   const [current, setCurrent] = useState(0);
   const [count, setCount] = useState(0);
 
-  const latestPosts = blogCatalog;
+  const latestPosts = blogCatalog.slice(0, 6);
 
   const scrollToTop = () => {
     const topElement = document.getElementById("top");
@@ -1059,15 +1062,12 @@ const Index = () => {
             {/* Fallback & Loading State Gradient */}
             <div className="absolute inset-0 z-[-1] bg-gradient-to-br from-[#1a1b3a] via-[#0a0518] to-[#1a1b3a]" />
 
-            <video
+            <DecorativeVideo
               className="absolute inset-0 z-0 h-full w-full object-cover pointer-events-none transition-opacity duration-1000"
               src="/vidoes/hero%20sec.mp4"
-              poster="/images/hero-poster.jpg.png"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
+              mobileSrc="/media/backgrounds/hero-mobile.mp4"
+              poster="/media/backgrounds/hero-poster.webp"
+              priority
             />
             <div className="absolute inset-0 z-10 bg-background/60 dark:bg-background/70 pointer-events-none" />
 
@@ -1384,15 +1384,7 @@ const Index = () => {
           <section className="py-16 md:py-20 relative overflow-hidden" id="samples">
             {/* Background Video & Black Overlay */}
             <div className="absolute inset-0 z-0">
-              <video
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
-              >
-                <source src="/vidoes/gradient 2.mp4" type="video/mp4" />
-              </video>
+              <DecorativeVideo src="/vidoes/gradient 2.mp4" mobileSrc="/media/backgrounds/gradient-2-mobile.mp4" poster="/media/backgrounds/gradient-2-poster.webp" className="w-full h-full" />
               <div className="absolute inset-0 bg-black/60" />
             </div>
 
@@ -1893,7 +1885,7 @@ const Index = () => {
             <div className="relative max-w-7xl mx-auto flex flex-col md:flex-row items-stretch">
               {/* Left Side: Tall Premium Image */}
               <div className="w-full md:w-[45%] lg:w-[40%] relative min-h-[400px] md:min-h-[650px] overflow-hidden">
-                <img
+                <BlogImage
                   alt="Ancient stone tablet with golden numerology symbols, sacred geometry Metatron's cube, and mystical numbers representing the foundations of numerological science."
                   className="absolute inset-0 w-full h-full object-cover object-center grayscale-[0.2] contrast-[1.1] hover:scale-105 transition-transform duration-[2000ms]"
                   src="/images/what is num.jpg"
@@ -1970,15 +1962,7 @@ const Index = () => {
           <section className="py-24 relative overflow-hidden scroll-mt-20" id="how-it-works">
             {/* Background Video & Black Overlay */}
             <div className="absolute inset-0 z-0">
-              <video
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
-              >
-                <source src="/vidoes/gradient 1.mp4" type="video/mp4" />
-              </video>
+              <DecorativeVideo src="/vidoes/gradient 1.mp4" mobileSrc="/media/backgrounds/gradient-1-mobile.mp4" poster="/media/backgrounds/gradient-1-poster.webp" className="w-full h-full" />
               <div className="absolute inset-0 bg-black/60" />
             </div>
 
@@ -2057,15 +2041,7 @@ const Index = () => {
           <section className="py-24 relative overflow-hidden bg-[#0d000d]" id="cta">
             {/* Background Video & Black Overlay */}
             <div className="absolute inset-0 z-0">
-              <video
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
-              >
-                <source src="/vidoes/gradient 3.mp4" type="video/mp4" />
-              </video>
+              <DecorativeVideo src="/vidoes/gradient 3.mp4" mobileSrc="/media/backgrounds/gradient-3-mobile.mp4" poster="/media/backgrounds/gradient-3-poster.webp" className="w-full h-full" />
               <div className="absolute inset-0 bg-black/60" />
             </div>
 
@@ -2149,6 +2125,7 @@ const Index = () => {
 
   return (
     <>
+      <Suspense fallback={<div role="status" className="min-h-screen bg-background text-foreground flex items-center justify-center">Loading your report…</div>}>
       <ResultPreview
         reading={reading}
         isUnlocked={isUnlocked}
@@ -2157,6 +2134,7 @@ const Index = () => {
         onReset={handleReset}
         isLoading={isLoading}
       />
+      </Suspense>
       <CheckoutModal 
         isOpen={isCheckoutOpen} 
         setIsOpen={setIsCheckoutOpen} 

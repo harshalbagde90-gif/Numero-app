@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => ({
       configurePreviewServer(server) {
         server.middlewares.use((req, res, next) => {
           const route = new URL(req.url || "/", "http://localhost").pathname.replace(/\/+$/, "");
-          if (route !== "/blog" && !/^\/blog\/[a-z0-9-]+$/.test(route)) return next();
+          if (route !== "/blog" && !/^\/blog\/(?:[a-z0-9-]+|page\/[1-9]\d*)$/.test(route)) return next();
           const file = path.join(__dirname, "dist", route.slice(1), "index.html");
           if (!fs.existsSync(file)) {
             res.statusCode = 404;

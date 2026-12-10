@@ -1,3 +1,5 @@
+import { blogPageCount, blogPageItems } from './blog-pagination.js';
+
 export const SITE_URL = 'https://numguru.online';
 
 export function absoluteUrl(value = '/og-image.png') {
@@ -36,14 +38,15 @@ export function pageSeo(pathname, posts, images) {
     };
     return { title: post.title + ' | NumGuru Blog', description: post.excerpt, url, image: imageUrl, type: 'article', schemas: [article, breadcrumbs], robots: 'index, follow' };
   }
-  if (route === '/blog') return {
-    title: 'Numerology Insights & Articles | NumGuru Blog',
+  const blogPage = route === '/blog' ? 1 : Number(route.match(/^\/blog\/page\/([1-9]\d*)$/)?.[1]);
+  if (blogPage >= 1 && blogPage <= blogPageCount(posts.length)) return {
+    title: blogPage === 1 ? 'Numerology Insights & Articles | NumGuru Blog' : `Numerology Insights & Articles, Page ${blogPage} | NumGuru Blog`,
     description: 'Explore the NumGuru blog for practical guides to Pythagorean numerology, life path numbers, and name calculations.',
     url, image: defaultImage, type: 'website', robots: 'index, follow',
     schemas: [{
       '@context': 'https://schema.org', '@type': 'Blog', '@id': url, name: 'NumGuru Blog',
       url, publisher: organization, inLanguage: 'en',
-      blogPost: posts.map(item => ({ '@type': 'BlogPosting', headline: item.title, url: SITE_URL + '/blog/' + item.slug, datePublished: date(item.date) })),
+      blogPost: blogPageItems(posts, blogPage).map(item => ({ '@type': 'BlogPosting', headline: item.title, url: SITE_URL + '/blog/' + item.slug, datePublished: date(item.date) })),
     }],
   };
   const pages = {

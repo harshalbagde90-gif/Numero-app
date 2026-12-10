@@ -1,7 +1,9 @@
 import { BlogImage } from "@/components/BlogImage";
 import { blogPosts as blogCatalog } from "@/lib/blog";
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { BLOG_PAGE_SIZE, blogPageCount, blogPageItems, blogPagePath } from "@/lib/blog-pagination.js";
+import NotFound from "./NotFound";
 import { ArrowLeft, Orbit, Calendar, Clock, ChevronRight, Sparkles, Moon, Search, X, ChevronLeft, Star } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
@@ -81,6 +83,9 @@ const Blog = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [activeKeyword, setActiveKeyword] = useState("");
+  const { page } = useParams();
+  const navigate = useNavigate();
+  const requestedPage = page === undefined ? 1 : Number(page);
   const keywordScrollRef = useRef<HTMLDivElement>(null);
 
   const categories = useMemo(() => {
@@ -107,7 +112,7 @@ const Blog = () => {
   }, [blogPosts]);
 
   // Smart filtered + sorted posts
-  const { displayPosts, topPost } = useMemo(() => {
+  const { displayPosts: rankedPosts, topPost: rankedTopPost } = useMemo(() => {
     // Step 1: apply category filter (hard filter)
     let pool = activeCategory === "All"
       ? blogPosts
@@ -139,10 +144,20 @@ const Blog = () => {
     return { displayPosts: pool, topPost: null };
   }, [blogPosts, searchQuery, activeCategory, activeKeyword]);
 
+  const resetPage = () => {
+    if (requestedPage !== 1) navigate(blogPagePath(1), { replace: true });
+  };
+
+  const updateSearch = (value: string) => {
+    setSearchQuery(value);
+    resetPage();
+  };
+
   const clearAll = () => {
     setSearchQuery("");
     setActiveCategory("All");
     setActiveKeyword("");
+    resetPage();
   };
 
   const scrollKeywords = (dir: "left" | "right") => {
@@ -150,7 +165,23 @@ const Blog = () => {
   };
 
   const isFiltered = searchQuery || activeCategory !== "All" || activeKeyword;
-  const totalShown = (topPost ? 1 : 0) + displayPosts.length;
+  const totalShown = (rankedTopPost ? 1 : 0) + rankedPosts.length;
+  const pageCount = blogPageCount(totalShown);
+  const currentPage = Math.min(requestedPage, pageCount);
+  const topPost = currentPage === 1 ? rankedTopPost : null;
+  const orderedPosts = rankedTopPost ? [rankedTopPost, ...rankedPosts] : rankedPosts;
+  const pagePosts = blogPageItems(orderedPosts, currentPage);
+  const displayPosts = topPost ? pagePosts.slice(1) : pagePosts;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [requestedPage]);
+
+  if (page === "1") return <Navigate to={blogPagePath(1)} replace />;
+  if (page !== undefined && (!/^[1-9]\d*$/.test(page) || requestedPage > blogPageCount(blogPosts.length))) {
+    return <NotFound />;
+  }
+  if (requestedPage > pageCount) return <Navigate to={blogPagePath(pageCount)} replace />;
 
   if (loading) {
     return (
@@ -201,12 +232,12 @@ const Blog = () => {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
+                onChange={e => updateSearch(e.target.value)}
                 placeholder="Search blogs — we'll find the closest match..."
                 className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white/[0.04] border border-white/10 focus:border-secondary/50 outline-none text-white placeholder:text-white/30 font-medium text-sm transition-all focus:bg-white/[0.06] focus:shadow-[0_0_20px_rgba(234,179,8,0.1)]"
               />
               {searchQuery && (
-                <button onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-white/10 transition-colors">
+                <button onClick={() => updateSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-white/10 transition-colors">
                   <X className="h-3.5 w-3.5 text-white/40" />
                 </button>
               )}
@@ -234,7 +265,10 @@ const Blog = () => {
                     {keywords.map(kw => (
                       <CarouselItem key={kw} className="pl-3 basis-auto">
                         <button
-                          onClick={() => setActiveKeyword(activeKeyword === kw ? "" : kw)}
+                          onClick={() => {
+                            setActiveKeyword(activeKeyword === kw ? "" : kw);
+                            resetPage();
+                          }}
                           className={`flex-shrink-0 px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-[0.2em] transition-all duration-500 border relative overflow-hidden group/tag ${
                             activeKeyword === kw
                               ? "text-black border-transparent shadow-[0_0_30px_rgba(234,179,8,0.5)] scale-105"
@@ -269,7 +303,7 @@ const Blog = () => {
             <div className="flex items-center justify-center gap-6 mt-4">
               <div className="h-px w-12 bg-white/10" />
               <p className="text-[11px] font-black uppercase tracking-[0.3em] text-white/30">
-                Found <span className="text-secondary">{totalShown}</span> Insights
+                {totalShown > 0 ? `Showing ${(currentPage - 1) * BLOG_PAGE_SIZE + 1}–${Math.min(currentPage * BLOG_PAGE_SIZE, totalShown)} of ${totalShown} articles` : "0 articles"}
                 {activeKeyword && <span className="text-white/20"> · #{activeKeyword}</span>}
               </p>
               <div className="h-px w-12 bg-white/10" />
@@ -351,7 +385,7 @@ const Blog = () => {
                   <div className="w-full lg:w-1/2 flex flex-col items-start text-left px-2 md:px-0">
                     <div className="flex items-center gap-3 mb-3 md:mb-4">
                       <span className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-secondary">
-                        {!topPost && !isFiltered && index === 0 ? "Featured Choice" : post.category}
+                        {currentPage === 1 && !topPost && !isFiltered && index === 0 ? "Featured Choice" : post.category}
                       </span>
                       <div className="w-4 md:w-6 h-px bg-white/10" />
                     </div>
@@ -384,6 +418,28 @@ const Blog = () => {
               </div>
             )}
           </div>
+
+          {pageCount > 1 && (
+            <nav aria-label="Blog pages" className="mt-12 flex flex-wrap items-center justify-center gap-2">
+              {currentPage > 1 && (
+                <Link to={blogPagePath(currentPage - 1)} rel="prev" className="rounded-full border border-white/15 px-4 py-2.5 text-sm hover:border-secondary">Previous</Link>
+              )}
+              {Array.from({ length: pageCount }, (_, index) => index + 1).map(number => (
+                <Link
+                  key={number}
+                  to={blogPagePath(number)}
+                  aria-label={`Page ${number}`}
+                  aria-current={number === currentPage ? "page" : undefined}
+                  className={number === currentPage ? "grid h-11 min-w-11 place-items-center rounded-full bg-secondary px-3 text-sm font-bold text-black" : "grid h-11 min-w-11 place-items-center rounded-full border border-white/15 px-3 text-sm hover:border-secondary"}
+                >
+                  {number}
+                </Link>
+              ))}
+              {currentPage < pageCount && (
+                <Link to={blogPagePath(currentPage + 1)} rel="next" className="rounded-full border border-white/15 px-4 py-2.5 text-sm hover:border-secondary">Next</Link>
+              )}
+            </nav>
+          )}
 
           {/* Newsletter CTA */}
           <div className="mt-48 pt-32 border-t border-white/5">
